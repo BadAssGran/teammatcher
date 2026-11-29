@@ -28,5 +28,3 @@ venv.bak/
 
 # Project specific
 team_names.json
-
-tests/*

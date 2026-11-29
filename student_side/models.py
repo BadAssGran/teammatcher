@@ -1,28 +1,29 @@
-import re  # NEW: regular expressions
-import secrets  # NEW
+import re
+import secrets
 
-from django.contrib.auth.hashers import check_password, make_password  # NEW
-from django.core.exceptions import ValidationError  # NEW
+from django.contrib.auth.hashers import check_password, make_password
+from django.core.exceptions import ValidationError
 from django.db import models
-from django.utils import timezone  # NEW
+from django.utils import timezone
 
-# NEW: Student ID format: small "s", a dash, then 5 or 6 digits. Examples: s-12345, s-001069
+
 STUDENT_ID_PATTERN = r"s-[0-9]{5,6}"
 
 
-# NEW: same wording as Gerda's form, so the learner sees one consistent message
+
 DUPLICATE_ID_MESSAGE = "This student ID already has a profile. Use “Update my profile” instead."
 
 
-# NEW: the one team rule for cleaning student IDs. Everyone imports this.
+
 def normalize_student_id(value):
-    """Team rule: remove spaces at the start and end, then use small letters."""
+    """Remove spaces at the start and end, then use small letters."""
     if value is None:
-        return ""
+        raise ValueError("A student ID is required.")
     return str(value).strip().lower()
 
 
-# NEW: the format check, using the regular expression above
+
+
 def is_valid_student_id(value):
     """True if the (already normalized) ID matches the whole pattern."""
     return re.fullmatch(STUDENT_ID_PATTERN, value) is not None
@@ -65,9 +66,14 @@ class StudentProfile(models.Model):
             ),
         ]
 
-    # NEW: friendly checks, used by forms and full_clean()
+
     def clean(self):
+        # Django calls clean() automatically (forms, admin, full_clean), so this name must stay.
         super().clean()
+        self.normalize_and_validate_student_id()
+
+    def normalize_and_validate_student_id(self):
+        """Clean the ID once, then check it is filled in, well formed and not already used."""
         self.student_id = normalize_student_id(self.student_id)
         if not self.student_id:
             raise ValidationError({"student_id": "Enter your student ID."})
@@ -81,12 +87,6 @@ class StudentProfile(models.Model):
         if already_used.exists():
             raise ValidationError({"student_id": DUPLICATE_ID_MESSAGE})
 
-    # NEW: always save the cleaned-up ID, whoever saves the profile
-    def save(self, *args, **kwargs):
-        self.student_id = normalize_student_id(self.student_id)
-        super().save(*args, **kwargs)
-
-    # NEW: True once the learner has chosen a password (used by the admin)
     @property
     def has_password(self):
         return LearnerCredential.objects.filter(profile=self).exists()
@@ -95,7 +95,7 @@ class StudentProfile(models.Model):
         return self.student_id
 
 
-# NEW
+
 class SetupCode(models.Model):
     """A one-time code a teacher gives a student for their first registration."""
 
@@ -137,7 +137,7 @@ class SetupCode(models.Model):
         return f"Setup code for {self.student_id}"
 
 
-# NEW: the learner's password lives here, NOT on StudentProfile (Gerda's design)
+
 class LearnerCredential(models.Model):
     """The password hash for one learner, linked one-to-one to their profile."""
 
@@ -164,7 +164,9 @@ class LearnerCredential(models.Model):
             .first()
         )
         if credential is None:
-            make_password(raw_password)  # takes the same time, so nobody learns which IDs exist
+            # Unknown ID: still hash the password, so this answer takes as long as a wrong
+            # password would. Otherwise someone could time the replies to find out which IDs exist.
+            make_password(raw_password)
             return None
         if check_password(raw_password, credential.password_hash):
             return credential.profile

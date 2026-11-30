@@ -111,7 +111,7 @@ class SetupCode(models.Model):
     @classmethod
     def issue(cls, student_id):
         """Create (or replace) the code for one student and return it ONCE."""
-        raw_code = secrets.token_hex(4).upper()  # e.g. 'A3F09C1B'
+        raw_code = secrets.token_hex(6).upper()
         setup, _ = cls.objects.get_or_create(student_id=normalize_student_id(student_id))
         setup.code_hash = make_password(raw_code)
         setup.used_at = None

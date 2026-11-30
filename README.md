@@ -103,18 +103,9 @@ Before processing, raw student data is converted into a numerical matrix:
 ## 6. User guide:
 
 ### Teacher:
-    - Login: Use the superuser credentials to bypass the security check
-    - Upload a CSV file containing student data
-    - Set min and max team constraints
-    - Adjust criteria weights
-    - Click "Generate teams": the algorithm will run in a few seconds
-    - Review results on the UI
-    - Export CSV output with results
 
-The new teams are added in the first empty column after "mode" column. If such column does not exists, a new 'teams' column is added on the CSV.
-
-So one matching happens per button click. If more than one teams are required, the output of the first matching can be used for the second matching and so on. This decision was taken to separate completely matching, for cases where criteria and constraints change depending on the project (e.g. different tasks, different weights on criteria).
-
+See [User instructions](user-instructions.md).
+    
 ### Admin Interface:
     - StudentProfiles: Model that contains all student data. Possible actions:
         - Visualize data

@@ -5,6 +5,10 @@ from typing import NamedTuple
 import numpy as np
 from teacher_side.matcher.utils import get_student_data, get_tasks
 
+AVAILABILITY_SLOTS_PER_DAY = 4
+AVAILABILITY_FEATURE_COUNT = 7 * AVAILABILITY_SLOTS_PER_DAY
+
+
 def encode_student(student, tasks):
     """
     Encodes a student's data into numerical values
@@ -56,8 +60,8 @@ def encode_student(student, tasks):
 
     n_tasks = len(tasks)
 
-    # 7 days x 3 slots + 1 * number of tasks + 7 rest features
-    student_encoded = np.zeros((21 + n_tasks + 7), dtype=float)
+    # 7 days x 4 slots + number of tasks + 7 other features
+    student_encoded = np.zeros((AVAILABILITY_FEATURE_COUNT + n_tasks + 7), dtype=float)
 
     ## ------ homogeneous features ------
     # --- availability encoding ---
@@ -71,22 +75,24 @@ def encode_student(student, tasks):
             "availability_sunday"
     ]
 
-    # 7 days x 3 slots
+    # 7 days x 4 slots
     for day_idx, key in enumerate(day_keys):
         value = getattr(student, key)
         if not value:
             continue
 
-        base = day_idx * 3
+        base = day_idx * AVAILABILITY_SLOTS_PER_DAY
 
-        if "Morning" in value:
+        if "Night" in value:
             student_encoded[base + 0] = 1
-        if "Afternoon" in value:
+        if "Morning" in value:
             student_encoded[base + 1] = 1
-        if "Evening" in value:
+        if "Afternoon" in value:
             student_encoded[base + 2] = 1
+        if "Evening" in value:
+            student_encoded[base + 3] = 1
 
-    offset = 21 # write after availability
+    offset = AVAILABILITY_FEATURE_COUNT
 
     # --- preferred tasks encoding ---
     student_tasks = list(student.preferred_tasks.values_list("name", flat=True))
@@ -132,7 +138,7 @@ def prepare_data(df):
     tasks = get_tasks()
     n_tasks = len(tasks)
 
-    vector_size = 21 + n_tasks + 7
+    vector_size = AVAILABILITY_FEATURE_COUNT + n_tasks + 7
 
     encoded_list = []
     for _, row in df.iterrows():
@@ -145,7 +151,7 @@ def prepare_data(df):
             # case: student did not fill form
             # assumes full availability and all tasks preferred, leaves every other feature as 0
             encoded = np.zeros(vector_size, dtype=float)
-            encoded[0:21+n_tasks] = 1
+            encoded[0:AVAILABILITY_FEATURE_COUNT + n_tasks] = 1
 
         encoded_list.append(encoded)
 
@@ -166,11 +172,11 @@ class _ColIdx(NamedTuple):
 
 def col_idx(encoded) -> _ColIdx:
     """Return column offsets for an encoded student matrix."""
-    n_tasks    = encoded.shape[1] - 28
-    idx_commit = 21 + n_tasks
+    n_tasks    = encoded.shape[1] - AVAILABILITY_FEATURE_COUNT - 7
+    idx_commit = AVAILABILITY_FEATURE_COUNT + n_tasks
     return _ColIdx(
         n_tasks=n_tasks,
-        tasks_start=21,
+        tasks_start=AVAILABILITY_FEATURE_COUNT,
         idx_commit=idx_commit,
         idx_edu=idx_commit + 1,
         idx_job=idx_commit + 2,

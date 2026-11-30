@@ -39,7 +39,7 @@ The core logic resides in the Genetic Algorithm (GA), which mimics natural selec
 
 ### 3.1. Data Encoding (Pre-processing)
 Before processing, raw student data is converted into a numerical matrix:
-1.  **Availability:** One-hot encoded into a 21-slot binary vector (7 days × 3 slots).
+1.  **Availability:** One-hot encoded into a 28-slot binary vector (7 days × 4 slots).
 2.  **Categorical Data:** Mapped to integers (e.g., Business=1, CS=2).
 3.  **Continuous Data:** Integer conversion if necessary.
 

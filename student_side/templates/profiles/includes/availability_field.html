@@ -11,7 +11,9 @@
                    {% if checkbox.data.selected %}checked{% endif %}>
             
             <label class="form-check-label" for="{{ checkbox.id_for_label }}">
-                {% if "Morning" in checkbox.choice_label %}
+                {% if "Night" in checkbox.choice_label %}
+                    <i class="bi bi-moon-stars text-info me-1"></i>
+                {% elif "Morning" in checkbox.choice_label %}
                     <i class="bi bi-sunrise text-warning me-1"></i>
                 {% elif "Afternoon" in checkbox.choice_label %}
                     <i class="bi bi-sun text-warning me-1"></i>

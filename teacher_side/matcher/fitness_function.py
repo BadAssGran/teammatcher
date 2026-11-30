@@ -3,7 +3,7 @@
 
 import numpy as np
 
-from teacher_side.matcher.encoder import col_idx
+from teacher_side.matcher.encoder import AVAILABILITY_FEATURE_COUNT, col_idx
 
 
 # Reference: "A Genetic Algorithm for Identifying Overlapping Communities" (Social Networking, 2013).
@@ -11,10 +11,10 @@ from teacher_side.matcher.encoder import col_idx
 def calculate_availability_score(team_matrix, current_n):
     """
     Calculates the availability score for a team based on overlapping free slots.
-    5 common slots = perfect score (1.0)
+    3 common slots = perfect score (1.0)
 
     Args:
-        - team_matrix (np.ndarray): matrix of team members' availability (first 21 columns)
+        - team_matrix (np.ndarray): matrix of team members' availability
         - current_n (int): number of members in the team
     Returns:
         - float: availability score between 0.0 and 1.0
@@ -22,12 +22,13 @@ def calculate_availability_score(team_matrix, current_n):
     if current_n == 0:
         return 0.0
 
-    avail_matrix = team_matrix[:, 0:21]
+    avail_matrix = team_matrix[:, :AVAILABILITY_FEATURE_COUNT]
     # Sum columns: if sum == current_n, everyone is free in that slot
     team_overlaps = np.sum(avail_matrix, axis=0)
     perfect_slots = np.sum(team_overlaps == current_n)
 
-    return min(float(perfect_slots / 5.0), 1.0)
+    # Proposed threshold change (5 to 3); discuss with the professor.
+    return min(float(perfect_slots / 3.0), 1.0)
 
 def calculate_tasks_score(team_matrix, n_tasks, tasks_start, tasks_end):
     """

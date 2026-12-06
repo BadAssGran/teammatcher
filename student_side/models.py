@@ -1,10 +1,8 @@
 import re
-import secrets
 
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.utils import timezone
 
 
 STUDENT_ID_PATTERN = r"s-[0-9]{5,6}"
@@ -96,48 +94,6 @@ class StudentProfile(models.Model):
 
 
 
-class SetupCode(models.Model):
-    """A one-time code a teacher gives a student for their first registration."""
-
-    student_id = models.CharField(max_length=200, unique=True)
-    code_hash = models.CharField(max_length=128, editable=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-    used_at = models.DateTimeField(null=True, blank=True)
-
-    def save(self, *args, **kwargs):
-        self.student_id = normalize_student_id(self.student_id)
-        super().save(*args, **kwargs)
-
-    @classmethod
-    def issue(cls, student_id):
-        """Create (or replace) the code for one student and return it ONCE."""
-        raw_code = secrets.token_hex(4).upper()  # e.g. 'A3F09C1B'
-        setup, _ = cls.objects.get_or_create(student_id=normalize_student_id(student_id))
-        setup.code_hash = make_password(raw_code)
-        setup.used_at = None
-        setup.save()
-        return raw_code
-
-    @classmethod
-    def verify(cls, student_id, raw_code):
-        """True if this student has an unused setup code and it matches."""
-        setup = cls.objects.filter(student_id=normalize_student_id(student_id)).first()
-        return setup is not None and setup.check_code(raw_code)
-
-    def check_code(self, raw_code):
-        if self.used_at is not None or not self.code_hash:
-            return False
-        return check_password(raw_code, self.code_hash)
-
-    def mark_used(self):
-        self.used_at = timezone.now()
-        self.save(update_fields=["used_at"])
-
-    def __str__(self):
-        return f"Setup code for {self.student_id}"
-
-
-
 class LearnerCredential(models.Model):
     """The password hash for one learner, linked one-to-one to their profile."""
 
@@ -149,7 +105,7 @@ class LearnerCredential(models.Model):
 
     @classmethod
     def set_for(cls, profile, raw_password):
-        """Create the password, or replace it (e.g. after a new setup code)."""
+        """Create the password, or replace it"""
         credential, _ = cls.objects.get_or_create(profile=profile)
         credential.password_hash = make_password(raw_password)
         credential.save()

@@ -1,15 +1,13 @@
 from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
-from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .forms import RegisterForm, UnlockForm, UpdateForm
-from .models import DUPLICATE_ID_MESSAGE, LearnerCredential, SetupCode, StudentProfile
+from .models import DUPLICATE_ID_MESSAGE, LearnerCredential, StudentProfile
 
 EDIT_SESSION_KEY = "learner_edit_profile_id"
-INVALID_CODE = "That setup code is invalid or has already been used."
 
 
 @require_safe
@@ -23,30 +21,18 @@ def register(request):
     form = RegisterForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         student_id = form.instance.student_id
-        setup = SetupCode.objects.filter(student_id=student_id).first()
-        if setup is None or not setup.check_code(form.cleaned_data["setup_code"]):
-            form.add_error("setup_code", INVALID_CODE)
+        try:
+            with transaction.atomic():
+                profile = form.save()
+                LearnerCredential.set_for(profile, form.cleaned_data["password"])
+        except IntegrityError:
+            if not StudentProfile.objects.filter(student_id=student_id).exists():
+                raise
+            form.add_error("student_id", DUPLICATE_ID_MESSAGE)
         else:
-            try:
-                with transaction.atomic():
-                    # Claim the exact code that was checked. A concurrent submission
-                    # or teacher replacement makes this update match no rows.
-                    claimed = SetupCode.objects.filter(
-                        pk=setup.pk, used_at__isnull=True, code_hash=setup.code_hash
-                    ).update(used_at=timezone.now())
-                    if claimed:
-                        profile = form.save()
-                        LearnerCredential.set_for(profile, form.cleaned_data["password"])
-            except IntegrityError:
-                if not StudentProfile.objects.filter(student_id=student_id).exists():
-                    raise
-                form.add_error("student_id", DUPLICATE_ID_MESSAGE)
-            else:
-                if claimed:
-                    request.session.pop(EDIT_SESSION_KEY, None)
-                    messages.success(request, "Profile created.", extra_tags="created")
-                    return redirect("student_side:done")
-                form.add_error("setup_code", INVALID_CODE)
+            request.session.pop(EDIT_SESSION_KEY, None)
+            messages.success(request, "Profile created.", extra_tags="created")
+            return redirect("student_side:done")
 
     return render(
         request, "profiles/register.html", {"form": form, "mode": "register"},

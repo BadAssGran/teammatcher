@@ -19,8 +19,8 @@ HOW TO RUN  (from the project root, venv active)
 NOTES (flagged)
     - All categorical values below use the EXACT keys the encoder expects
       (see teacher_side/matcher/encoder.py). Any other string is silently encoded as 0.
-    - Availability is matched by substring ("Morning"/"Afternoon"/"Evening"); the exact
-      surrounding format does not matter to the encoder.
+    - Availability is matched by substring ("Night"/"Morning"/"Afternoon"/"Evening");
+      the exact surrounding format does not matter to the encoder.
     - Values are deliberately mixed so that, depending on how the GA groups them, you can
       see some teams trigger gender/age/job/lead/availability violations and others not.
 """

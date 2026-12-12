@@ -2,8 +2,9 @@ from django import forms
 from .models import StudentProfile, Task
 
 
-# Time slots (unchanged)
+# Availability time slots in UTC.
 TIME_SLOT_CHOICES = [
+    ("night", "Night 00:00-06:00 (UTC)"),
     ("morning", "Morning 06:00-12:00 (UTC)"),
     ("afternoon", "Afternoon 12:00-18:00 (UTC)"),
     ("evening", "Evening 18:00-24:00 (UTC)"),
@@ -62,6 +63,26 @@ def _join_slots(codes):
     return ", ".join(labels)
 
 
+# Create a consistent checkbox field for a day's availability.
+def _availability_field(day):
+    return forms.MultipleChoiceField(
+        required=False,
+        choices=TIME_SLOT_CHOICES,
+        widget=forms.CheckboxSelectMultiple,
+        label=f"{day} availability (UTC)",
+    )
+
+
+# Create a consistent styled dropdown for optional choices.
+def _choice_field(label, choices):
+    return forms.ChoiceField(
+        required=False,
+        choices=choices,
+        label=label,
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
+
+
 class StudentProfileForm(forms.ModelForm):
     student_id = forms.CharField(
         label="Student ID",
@@ -71,48 +92,13 @@ class StudentProfileForm(forms.ModelForm):
     )
 
     # Availability fields as multi-select checkboxes
-    availability_monday = forms.MultipleChoiceField(
-        required=False,
-        choices=TIME_SLOT_CHOICES,
-        widget=forms.CheckboxSelectMultiple,
-        label="Monday availability (UTC)",
-    )
-    availability_tuesday = forms.MultipleChoiceField(
-        required=False,
-        choices=TIME_SLOT_CHOICES,
-        widget=forms.CheckboxSelectMultiple,
-        label="Tuesday availability (UTC)",
-    )
-    availability_wednesday = forms.MultipleChoiceField(
-        required=False,
-        choices=TIME_SLOT_CHOICES,
-        widget=forms.CheckboxSelectMultiple,
-        label="Wednesday availability (UTC)",
-    )
-    availability_thursday = forms.MultipleChoiceField(
-        required=False,
-        choices=TIME_SLOT_CHOICES,
-        widget=forms.CheckboxSelectMultiple,
-        label="Thursday availability (UTC)",
-    )
-    availability_friday = forms.MultipleChoiceField(
-        required=False,
-        choices=TIME_SLOT_CHOICES,
-        widget=forms.CheckboxSelectMultiple,
-        label="Friday availability (UTC)",
-    )
-    availability_saturday = forms.MultipleChoiceField(
-        required=False,
-        choices=TIME_SLOT_CHOICES,
-        widget=forms.CheckboxSelectMultiple,
-        label="Saturday availability (UTC)",
-    )
-    availability_sunday = forms.MultipleChoiceField(
-        required=False,
-        choices=TIME_SLOT_CHOICES,
-        widget=forms.CheckboxSelectMultiple,
-        label="Sunday availability (UTC)",
-    )
+    availability_monday = _availability_field("Monday")
+    availability_tuesday = _availability_field("Tuesday")
+    availability_wednesday = _availability_field("Wednesday")
+    availability_thursday = _availability_field("Thursday")
+    availability_friday = _availability_field("Friday")
+    availability_saturday = _availability_field("Saturday")
+    availability_sunday = _availability_field("Sunday")
 
     # NEW: override age field – numbers only, 0–99
     age = forms.IntegerField(
@@ -127,53 +113,15 @@ class StudentProfileForm(forms.ModelForm):
         }),
 
     )
-    gender = forms.ChoiceField(
-        required=False,
-        choices=SEX_CHOICES,
-        label="Gender",
-        widget=forms.Select(attrs={
-            "class": "form-control"
-        }),
+    gender = _choice_field("Gender", SEX_CHOICES)
+    commitment = _choice_field("Commitment", COMMITMENT_CHOICES)
+    experience_level = _choice_field("Experience Level", EXPERIENCE_CHOICES)
+    lead_preference = _choice_field("Lead Preference", LEAD_CHOICES)
+    educational_background = _choice_field(
+        "Educational background", EDUCATION_CHOICES
     )
-    commitment = forms.ChoiceField(
-        required=False,
-        choices=COMMITMENT_CHOICES,
-        label="Commitment",
-        widget=forms.Select(attrs={
-            "class": "form-control"
-        }),
-    )
-    experience_level = forms.ChoiceField(
-        required=False,
-        choices=EXPERIENCE_CHOICES,
-        label="Experience Level",
-        widget=forms.Select(attrs={
-            "class": "form-control"
-        }),
-    )
-    lead_preference = forms.ChoiceField(
-        required=False,
-        choices=LEAD_CHOICES,
-        label="Lead Preference",
-        widget=forms.Select(attrs={
-            "class": "form-control"
-        }),
-    )
-    educational_background = forms.ChoiceField(
-        required=False,
-        choices=EDUCATION_CHOICES,
-        label="Educational background",
-        widget=forms.Select(attrs={
-            "class": "form-control"
-        }),
-    )
-    professional_background = forms.ChoiceField(
-        required=False,
-        choices=PROFESSIONAL_CHOICES,
-        label="Professional background",
-        widget=forms.Select(attrs={
-            "class": "form-control"
-        }),
+    professional_background = _choice_field(
+        "Professional background", PROFESSIONAL_CHOICES
     )
 
     # Tasks from admin, multi-select
@@ -205,27 +153,22 @@ class StudentProfileForm(forms.ModelForm):
             "preferred_tasks",
         ]
 
-    # Clean methods to store availability as readable strings
-    def clean_availability_monday(self):
-        return _join_slots(self.cleaned_data["availability_monday"])
-
-    def clean_availability_tuesday(self):
-        return _join_slots(self.cleaned_data["availability_tuesday"])
-
-    def clean_availability_wednesday(self):
-        return _join_slots(self.cleaned_data["availability_wednesday"])
-
-    def clean_availability_thursday(self):
-        return _join_slots(self.cleaned_data["availability_thursday"])
-
-    def clean_availability_friday(self):
-        return _join_slots(self.cleaned_data["availability_friday"])
-
-    def clean_availability_saturday(self):
-        return _join_slots(self.cleaned_data["availability_saturday"])
-
-    def clean_availability_sunday(self):
-        return _join_slots(self.cleaned_data["availability_sunday"])
+    # Store selected availability slots as readable strings.
+    def clean(self):
+        cleaned_data = super().clean()
+        for day in (
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+        ):
+            field_name = f"availability_{day}"
+            if field_name in cleaned_data:
+                cleaned_data[field_name] = _join_slots(cleaned_data[field_name])
+        return cleaned_data
 
     # Extra safety: age validation (two digits)
     def clean_age(self):

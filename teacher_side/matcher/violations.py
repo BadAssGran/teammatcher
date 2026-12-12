@@ -15,7 +15,11 @@ from collections import defaultdict
 import numpy as np
 import pandas as pd
 
-from teacher_side.matcher.encoder import col_idx, prepare_data
+from teacher_side.matcher.encoder import (
+    AVAILABILITY_FEATURE_COUNT,
+    col_idx,
+    prepare_data,
+)
 from student_side.models import StudentProfile
 
 
@@ -132,7 +136,7 @@ def compute_session_violations(session):
 
             # availability needs at least 1 member; "no perfect-overlap slot".
             if weight('availability') > 0:
-                avail_matrix = team_matrix[:, 0:21]
+                avail_matrix = team_matrix[:, :AVAILABILITY_FEATURE_COUNT]
                 team_overlaps = np.sum(avail_matrix, axis=0)
                 perfect_slots = int(np.sum(team_overlaps == count))
                 if perfect_slots == 0:

@@ -148,11 +148,8 @@ class ProfileUpdateTests(TestCase):
                 self.assertContains(response, "sp-errors", status_code=400)
                 self.assertEqual(snapshot(self.profile), before)
 
-    # NEW from Sonia: TEAM DECISION: a task switched off by staff is hidden and removed on the next save (what the code does today)
+    # NEW from Sonia: a task switched off by staff is hidden on the edit page and removed from the profile on the next save
     def test_previously_selected_inactive_task(self):
-        """TEAM DECISION: this checks what the code does today. An inactive task
-        is hidden from the edit page and removed from the profile on the next save.
-        If the team agreed on something else (for example, keep it), change this test."""
         self.testing.active = False
         self.testing.save()
 

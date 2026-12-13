@@ -13,7 +13,7 @@ from student_side.models import LearnerCredential, StudentProfile
 
 try:
     from student_side.forms import UNIVERSITY_EMAIL_DOMAIN as EMAIL_DOMAIN
-except ImportError:  # e-mail check not merged yet on this branch
+except ImportError:  # use the university domain if forms.py doesn't define it
     EMAIL_DOMAIN = "student.german-uds.de"
 
 STUDENT_ID = "s-123456"

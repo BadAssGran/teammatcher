@@ -17,7 +17,9 @@ from .helpers import (
 )
 
 
+# NEW from Sonia: tests for signing in (/student/sign-in/) and who may open the edit page
 class SignInTests(TestCase):
+    # NEW from Sonia: runs before every test: creates one learner (s-123456) with a saved answer, a task and a password
     def setUp(self):
         self.task = Task.objects.create(name="Backend")
         self.profile = make_profile(
@@ -27,10 +29,12 @@ class SignInTests(TestCase):
             preferred_tasks=[self.task],
         )
 
+    # NEW from Sonia: checks this browser is not signed in and gets sent back to the sign-in page
     def assertNoEditAccess(self, client):
         self.assertNotIn(EDIT_SESSION_KEY, client.session)
         self.assertRedirects(client.get(url("edit")), url("unlock"))
 
+    # NEW from Sonia: the right ID and password lead to the edit page with the learner's saved answers filled in
     def test_correct_credentials_open_the_prefilled_edit_page(self):
         self.assertRedirects(sign_in(self.client), url("edit"))
 
@@ -44,6 +48,7 @@ class SignInTests(TestCase):
         self.assertEqual(checked_values(response, "availability_monday"), ["morning"])
         self.assertEqual(checked_values(response, "preferred_tasks"), [str(self.task.pk)])
 
+    # NEW from Sonia: a wrong password and an unknown ID show the same message, so nobody can find out which IDs exist
     def test_wrong_password_and_unknown_id_get_the_same_generic_error(self):
         wrong_password, unknown_id = Client(), Client()
         r1 = sign_in(wrong_password, STUDENT_ID, "Wrong-Password-1")
@@ -59,6 +64,7 @@ class SignInTests(TestCase):
         self.assertNoEditAccess(wrong_password)
         self.assertNoEditAccess(unknown_id)
 
+    # NEW from Sonia: opening or submitting the edit page without signing in sends you to sign-in and saves nothing
     def test_edit_page_without_signing_in_redirects_and_changes_nothing(self):
         before = snapshot(self.profile)
         data = profile_post_data(self.profile)
@@ -68,6 +74,7 @@ class SignInTests(TestCase):
         self.assertRedirects(self.client.post(url("edit"), data), url("unlock"))
         self.assertEqual(snapshot(self.profile), before)
 
+    # NEW from Sonia: typing another learner's ID into the edit form still only changes your own profile
     def test_changing_the_submitted_student_id_cannot_switch_profiles(self):
         other = make_profile("s-222222", password="Other-Pass-91", age=40)
         other_before = snapshot(other)
@@ -83,6 +90,7 @@ class SignInTests(TestCase):
         self.assertEqual(snapshot(other), other_before)
         self.assertEqual(StudentProfile.objects.count(), 2)
 
+    # NEW from Sonia: a failed sign-in after a good one takes away the edit access you had
     def test_failed_sign_in_clears_previous_edit_authorization(self):
         failed_attempts = {
             "wrong password": {"student_id": STUDENT_ID, "password": "Wrong-Password-1"},
@@ -97,6 +105,7 @@ class SignInTests(TestCase):
                 self.assertEqual(client.post(url("unlock"), data).status_code, 400)
                 self.assertNoEditAccess(client)
 
+    # NEW from Sonia: after saving, the learner is signed out and must sign in again to edit
     def test_after_a_successful_update_editing_again_requires_sign_in(self):
         sign_in(self.client)
         response = self.client.post(url("edit"), profile_post_data(self.profile))

@@ -20,10 +20,12 @@ STUDENT_ID = "s-123456"
 STRONG_PASSWORD = "Correct-Horse-42"
 
 
+# NEW from Sonia: turns a page name like "register" into its address, e.g. /student/new/
 def url(name):
     return reverse(f"student_side:{name}")
 
 
+# NEW from Sonia: builds the form data of a correct sign-up; pass a value to break one part of it
 def registration_data(student_id=STUDENT_ID, email=None, password=STRONG_PASSWORD,
                       confirm=None, **extra):
     """POST data for a valid registration; override any part to break it."""
@@ -39,6 +41,7 @@ def registration_data(student_id=STUDENT_ID, email=None, password=STRONG_PASSWOR
     return data
 
 
+# NEW from Sonia: saves a learner profile plus a hashed password straight in the database, like a finished sign-up
 def make_profile(student_id=STUDENT_ID, password=STRONG_PASSWORD, preferred_tasks=(), **fields):
     """Create a profile with a password, the way a finished registration leaves it."""
     profile = StudentProfile.objects.create(student_id=student_id, **fields)
@@ -47,10 +50,12 @@ def make_profile(student_id=STUDENT_ID, password=STRONG_PASSWORD, preferred_task
     return profile
 
 
+# NEW from Sonia: sends student ID and password to the sign-in page, like a learner pressing "Continue"
 def sign_in(client, student_id=STUDENT_ID, password=STRONG_PASSWORD):
     return client.post(url("unlock"), {"student_id": student_id, "password": password})
 
 
+# NEW from Sonia: builds edit-page form data from what is saved in the database (re-sends the saved answers)
 def profile_post_data(profile):
     """Edit-page POST data that re-submits exactly what is saved for ``profile``."""
     profile = StudentProfile.objects.get(pk=profile.pk)
@@ -64,6 +69,7 @@ def profile_post_data(profile):
     return data
 
 
+# NEW from Sonia: builds the form data a browser would send if the learner pressed Save without changing anything
 def page_post_data(response):
     """POST data a browser would send for the page as rendered, without any change.
 
@@ -83,6 +89,7 @@ def page_post_data(response):
     return data
 
 
+# NEW from Sonia: copies everything stored for a profile (answers, tasks, password hash) so we can prove nothing changed
 def snapshot(profile):
     """Everything stored for a profile, to prove that nothing changed."""
     profile = StudentProfile.objects.get(pk=profile.pk)
@@ -93,10 +100,12 @@ def snapshot(profile):
     return data
 
 
+# NEW from Sonia: finds every <input> tag in the page's HTML
 def _inputs(html):
     return re.findall(r"<input\b[^>]*>", html)
 
 
+# NEW from Sonia: lists the values of the ticked checkboxes with a given name in the page
 def checked_values(response, name, sort=True):
     """Values of the ticked checkboxes called ``name`` in the page
     (sorted, or in page order like a browser sends them with sort=False)."""
@@ -108,5 +117,6 @@ def checked_values(response, name, sort=True):
     return sorted(values) if sort else values
 
 
+# NEW from Sonia: finds the password boxes in the page, to check they come back empty
 def password_inputs(response):
     return [tag for tag in _inputs(response.content.decode()) if 'type="password"' in tag]

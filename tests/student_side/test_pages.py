@@ -19,7 +19,9 @@ from .helpers import (
 )
 
 
+# NEW from Sonia: tests for the five learner pages and how errors are shown
 class LearnerPageTests(TestCase):
+    # NEW from Sonia: each page name points to the address we agreed on
     def test_all_five_pages_have_their_intended_routes(self):
         expected = {
             "start": "/student/",
@@ -32,6 +34,7 @@ class LearnerPageTests(TestCase):
             with self.subTest(name):
                 self.assertEqual(url(name), path)
 
+    # NEW from Sonia: start, register, sign-in and done pages open (200) with the right template
     def test_public_pages_render(self):
         templates = {
             "start": "profiles/start.html",
@@ -45,6 +48,7 @@ class LearnerPageTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertTemplateUsed(response, template)
 
+    # NEW from Sonia: the edit page sends you to sign-in first, and opens after signing in
     def test_edit_page_renders_only_after_signing_in(self):
         self.assertRedirects(self.client.get(url("edit")), url("unlock"))
 
@@ -54,6 +58,7 @@ class LearnerPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "profiles/edit.html")
 
+    # NEW from Sonia: the sign-up page shows Student ID, University e-mail address, Create password and Confirm password
     def test_registration_shows_the_four_sign_in_fields(self):
         response = self.client.get(url("register"))
 
@@ -64,6 +69,7 @@ class LearnerPageTests(TestCase):
             with self.subTest(input=name):
                 self.assertContains(response, f'name="{name}"')
 
+    # NEW from Sonia: an error on one field shows in the summary box at the top and next to the field
     def test_field_errors_are_visible(self):
         response = self.client.post(url("register"), registration_data(confirm="Different-Horse-42"))
 
@@ -73,6 +79,7 @@ class LearnerPageTests(TestCase):
         for message in response.context["form"].errors["password_confirm"]:
             self.assertContains(response, message, count=2, status_code=400)  # summary + field
 
+    # NEW from Sonia: a general error ("ID and password don't match") shows in the summary box
     def test_non_field_errors_are_visible(self):
         make_profile()
         response = sign_in(self.client, password="Wrong-Password-1")
@@ -81,6 +88,7 @@ class LearnerPageTests(TestCase):
         for message in response.context["form"].non_field_errors():
             self.assertContains(response, message, status_code=400)
 
+    # NEW from Sonia: after an error, the learner's answers are still filled in but the password boxes are empty
     def test_invalid_submission_keeps_answers_and_clears_passwords(self):
         task = Task.objects.create(name="Design")
         data = registration_data(
@@ -105,6 +113,7 @@ class LearnerPageTests(TestCase):
         for tag in inputs:
             self.assertNotIn("value=", tag)
 
+    # NEW from Sonia: no typed password is ever written back into the page
     def test_submitted_passwords_never_appear_in_the_html(self):
         make_profile()
         first, second, wrong = "Zebra-Quartz-9182", "Lemon-Violet-5531", "Mango-Tundra-4471"
@@ -124,6 +133,7 @@ class LearnerPageTests(TestCase):
                 for password in (first, second, wrong, STRONG_PASSWORD):
                     self.assertNotIn(password, response.content.decode())
 
+    # NEW from Sonia: the done page says "created" after sign-up and "saved" after an update
     def test_confirmation_page_distinguishes_created_from_updated(self):
         created = self.client.post(url("register"), registration_data(), follow=True)
         self.assertContains(created, "Your profile is created")
@@ -140,6 +150,7 @@ class LearnerPageTests(TestCase):
         self.assertNotContains(direct, "Your profile is created")
         self.assertNotContains(direct, "Your changes are saved")
 
+    # NEW from Sonia: every link in the error box jumps to a field that exists on the page
     def test_error_summary_links_point_to_existing_fields(self):
         """Automated half of the manual check: every link in the error summary
         targets an element that exists. (Focus itself needs a browser.)"""

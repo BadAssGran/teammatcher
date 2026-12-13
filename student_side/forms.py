@@ -205,6 +205,7 @@ DETAIL_FIELDS = [
     "lead_preference",
 ]
 STUDENT_ID_HELP = "Like s-123456: small s, a dash, then 5 or 6 digits."
+UNIVERSITY_EMAIL_DOMAIN = "student.german-uds.de"
 
 
 def _split_slots(value):
@@ -330,11 +331,11 @@ class RegisterForm(_LearnerProfileForm):
 
     email = forms.EmailField(
         label="University e-mail address",
-        help_text="The part before @ must match your student ID, so we can catch typos.",
+        help_text=f"Must be your @{UNIVERSITY_EMAIL_DOMAIN} address, matching your student ID.",
         widget=forms.EmailInput(attrs={
             "class": "form-control",
             "autocomplete": "email",
-            "placeholder": "s-123456@university.edu",
+            "placeholder": f"s-123456@{UNIVERSITY_EMAIL_DOMAIN}",
         }),
         error_messages={
             "required": "Enter your university e-mail address.",
@@ -364,9 +365,15 @@ class RegisterForm(_LearnerProfileForm):
 
         email = cleaned.get("email")
         student_id = cleaned.get("student_id")
-        if email and student_id:
-            email_local_part = email.split("@")[0].strip().lower()
-            if email_local_part != normalize_student_id(student_id):
+        if email and "@" in email:
+            email_local_part, _, email_domain = email.partition("@")
+            email_local_part = email_local_part.strip().lower()
+            if email_domain.lower() != UNIVERSITY_EMAIL_DOMAIN:
+                self.add_error(
+                    "email",
+                    f"Use your @{UNIVERSITY_EMAIL_DOMAIN} university e-mail address.",
+                )
+            elif student_id and email_local_part != normalize_student_id(student_id):
                 self.add_error(
                     "email",
                     "This doesn\u2019t match your student ID. Check both for typos.",

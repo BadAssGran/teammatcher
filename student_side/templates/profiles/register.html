@@ -14,6 +14,12 @@
             <div class="w-100"></div>
             <div class="col-md-6">{% include "profiles/partials/field.html" with field=form.password %}</div>
             <div class="col-md-6">{% include "profiles/partials/field.html" with field=form.password_confirm %}</div>
+            <div class="col-12">
+                <div class="alert alert-warning d-flex align-items-start gap-2 mb-0" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1" aria-hidden="true"></i>
+                    <div>There’s no password recovery yet, so keep this password safe. If you forget it, you’ll lose access to your stored profile info until a course lead resets it for you.</div>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -23,5 +29,4 @@
         <i class="bi bi-check2-circle me-2" aria-hidden="true"></i>Create profile
     </button>
 </form>
-{% include "profiles/partials/lost_credentials.html" %}
 {% endblock %}

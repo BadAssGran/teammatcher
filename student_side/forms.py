@@ -322,10 +322,25 @@ class _LearnerProfileForm(AccessibleFormMixin, StudentProfileForm):
 
 
 class RegisterForm(_LearnerProfileForm):
-    """Create a profile: student ID + new password + all profile answers."""
+    """Create a profile: student ID + university e-mail + new password + all
+    profile answers. The e-mail is only used to catch student ID typos
+    (compared against the ID below) and is never saved on the profile."""
 
     CREDENTIAL_FIELDS = ["password", "password_confirm"]
 
+    email = forms.EmailField(
+        label="University e-mail address",
+        help_text="The part before @ must match your student ID, so we can catch typos.",
+        widget=forms.EmailInput(attrs={
+            "class": "form-control",
+            "autocomplete": "email",
+            "placeholder": "s-123456@university.edu",
+        }),
+        error_messages={
+            "required": "Enter your university e-mail address.",
+            "invalid": "Enter a valid e-mail address.",
+        },
+    )
     password = _password_field(
         "Choose a password", "new-password",
         "At least 8 characters, not only numbers. You\u2019ll need it with your "
@@ -333,7 +348,7 @@ class RegisterForm(_LearnerProfileForm):
     )
     password_confirm = _password_field("Repeat password", "new-password")
 
-    field_order = ["student_id", "password", "password_confirm"]
+    field_order = ["student_id", "email", "password", "password_confirm"]
 
     def clean_password(self):
         password = self.cleaned_data.get("password")
@@ -346,6 +361,16 @@ class RegisterForm(_LearnerProfileForm):
         password, repeat = cleaned.get("password"), cleaned.get("password_confirm")
         if password and repeat and password != repeat:
             self.add_error("password_confirm", "The two passwords don\u2019t match.")
+
+        email = cleaned.get("email")
+        student_id = cleaned.get("student_id")
+        if email and student_id:
+            email_local_part = email.split("@")[0].strip().lower()
+            if email_local_part != normalize_student_id(student_id):
+                self.add_error(
+                    "email",
+                    "This doesn\u2019t match your student ID. Check both for typos.",
+                )
         return cleaned
 
 

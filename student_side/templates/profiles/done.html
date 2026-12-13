@@ -1,0 +1,30 @@
+{% extends "profiles/student_base.html" %}
+{% block title %}Saved · Student profile{% endblock %}
+{% block messages %}{# shown below, with separate copy for created / updated #}{% endblock %}
+{% block content %}
+{% for message in messages %}
+    {% if "created" in message.tags %}
+        <div class="sp-done" role="status" tabindex="-1" data-autofocus>
+            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+            <h2 class="h3">Your profile is created</h2>
+            <p>You’re in the pool for team matching. To change your answers later, choose “Update my profile” and sign in with your <b>student ID</b> and the <b>password</b> you just chose.</p>
+            <a class="btn btn-outline-light" href="{% url 'student_side:unlock' %}">Update my profile later</a>
+        </div>
+    {% elif "updated" in message.tags %}
+        <div class="sp-done" role="status" tabindex="-1" data-autofocus>
+            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+            <h2 class="h3">Your changes are saved</h2>
+            <p>Your profile is updated and you’ve been signed out. The next team matching will use your latest answers.</p>
+            <a class="btn btn-outline-light" href="{% url 'student_side:unlock' %}">Make another change</a>
+        </div>
+    {% else %}
+        <div class="alert alert-info">{{ message }}</div>
+    {% endif %}
+{% empty %}
+    <div class="sp-done">
+        <h2 class="h3">Nothing to confirm here</h2>
+        <p>This page shows a confirmation after you create or update your profile.</p>
+        <a class="btn btn-gradient text-white fw-bold" href="{% url 'student_side:start' %}">Go to your student profile</a>
+    </div>
+{% endfor %}
+{% endblock %}

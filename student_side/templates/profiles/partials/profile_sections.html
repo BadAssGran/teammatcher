@@ -1,0 +1,88 @@
+{% comment %}
+Existing profile controls (availability, profile details, preferred tasks),
+shared by register.html and edit.html. Needs `form` and `first_step`.
+Checkbox state comes from the bound form, so ticks survive an invalid submit
+and the edit page shows the saved ticks (see UpdateForm in forms.py).
+Columns follow TIME_SLOT_CHOICES, so adding or removing a slot needs no change here.
+{% endcomment %}
+
+{# ---------------- Weekly availability ---------------- #}
+{% with days=form.availability_fields %}
+<section class="sp-section" id="availability" aria-labelledby="s-avail">
+    <h2 class="h5 card-title sp-h" id="s-avail"><span class="sp-step">{{ first_step }}</span><i class="bi bi-calendar-week" aria-hidden="true"></i> Weekly Availability</h2>
+    <p class="text-secondary small mb-2">Tick every slot that usually works for you. Times are in <b>UTC</b><span class="sp-localtime" data-localtime hidden></span>.</p>
+
+    <div class="sp-avail" role="group" aria-label="Weekly availability" style="--sp-slots: {{ days.0.field.choices|length }}">
+        <div class="sp-avail__head" aria-hidden="true">
+            <span></span>
+            {% for checkbox in days.0 %}
+                <span class="sp-avail__slot" data-slot-label="{{ checkbox.choice_label }}">
+                    {% include "profiles/partials/slot_icon.html" with label=checkbox.choice_label %}
+                    <span>{{ checkbox.choice_label|cut:" (UTC)" }}</span>
+                </span>
+            {% endfor %}
+        </div>
+        {% for field in days %}
+        {% with day=field.name|cut:"availability_"|capfirst %}
+        <fieldset class="sp-avail__row" id="{{ field.auto_id }}_group">
+            <legend><span class="sp-day-full">{{ day }}</span><span class="sp-day-short" aria-hidden="true">{{ day|slice:":3" }}</span></legend>
+            {% for checkbox in field %}
+                <label class="sp-chip" for="{{ checkbox.id_for_label }}">
+                    <input type="checkbox" name="{{ checkbox.data.name }}" value="{{ checkbox.data.value }}"
+                           id="{{ checkbox.id_for_label }}" {% if checkbox.data.selected %}checked{% endif %}>
+                    <span class="sp-chip__face">
+                        {% include "profiles/partials/slot_icon.html" with label=checkbox.choice_label %}
+                        <span class="visually-hidden">{{ day }}: {{ checkbox.choice_label }}</span>
+                    </span>
+                </label>
+            {% endfor %}
+            {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors|join:" " }}</div>{% endif %}
+        </fieldset>
+        {% endwith %}
+        {% endfor %}
+    </div>
+    <p class="small text-secondary mt-2 mb-0 sp-quick">
+        Quick fill:
+        {% for checkbox in days.0 %}
+            <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-fill="{{ forloop.counter0 }}">all {{ checkbox.data.value }}s</button> ·
+        {% endfor %}
+        <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-fill="clear">clear</button>
+    </p>
+</section>
+{% endwith %}
+
+{# ---------------- Profile details ---------------- #}
+<section class="sp-section" aria-labelledby="s-details">
+    <h2 class="h5 card-title sp-h" id="s-details"><span class="sp-step">{{ first_step|add:1 }}</span><i class="bi bi-person-badge" aria-hidden="true"></i> Profile Details</h2>
+    <p class="text-secondary small mb-3">Helps us build balanced teams. All answers are optional, and only the course team sees them.</p>
+    <div class="row">
+        {% for field in form.detail_fields %}
+            <div class="col-md-6">{% include "profiles/partials/field.html" %}</div>
+        {% endfor %}
+    </div>
+</section>
+
+{# ---------------- Preferred tasks ---------------- #}
+{% if form.preferred_tasks|length > 0 %}
+<section class="sp-section" aria-labelledby="s-tasks">
+    <h2 class="h5 card-title sp-h" id="s-tasks"><span class="sp-step">{{ first_step|add:2 }}</span><i class="bi bi-list-check" aria-hidden="true"></i> Preferred Tasks</h2>
+    <fieldset id="{{ form.preferred_tasks.auto_id }}_group">
+        <legend class="text-secondary small mb-3">Pick any that interest you (optional).</legend>
+        {% if form.preferred_tasks.errors %}
+            <div class="invalid-feedback d-block mb-2">{{ form.preferred_tasks.errors|join:" " }}</div>
+        {% endif %}
+        <div class="row g-2">
+            {% for checkbox in form.preferred_tasks %}
+            <div class="col-md-6">
+                <label class="sp-task" for="{{ checkbox.id_for_label }}">
+                    <input type="checkbox" class="form-check-input mt-0" name="{{ checkbox.data.name }}"
+                           value="{{ checkbox.data.value }}" id="{{ checkbox.id_for_label }}"
+                           {% if checkbox.data.selected %}checked{% endif %}>
+                    <span>{{ checkbox.choice_label }}</span>
+                </label>
+            </div>
+            {% endfor %}
+        </div>
+    </fieldset>
+</section>
+{% endif %}

@@ -150,7 +150,19 @@ So one matching happens per button click. If more than one teams are required, t
             - Insert new template
 
 ### Student:
-    - Access student form webpage
-    - Input form with data
-    - Submit form
+    - Open /student/ and choose "Create my profile" (first time) or "Update my profile"
+    - Create: enter your student ID (like s-123456), choose a password, fill in the form
+    - Update: sign in with student ID + password; your saved answers are pre-filled
+    - Problems are listed at the top of the form and next to each field;
+      everything you entered is kept except the password boxes
+    - Forgot your password: there is no self-service reset. Course staff can delete
+      the profile in Django admin (this also deletes the password), then the
+      student registers again
     - Answer honestly, it will help achieve the best possible matching
+
+    Student page URLs (namespace student_side):
+        start    /student/          choose create or update
+        register /student/new/      create profile + password
+        unlock   /student/sign-in/  student ID + password
+        edit     /student/edit/     pre-filled profile (signed-in session only)
+        done     /student/done/     "Profile created" / "Profile updated"

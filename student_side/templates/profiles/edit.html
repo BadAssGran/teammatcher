@@ -1,0 +1,25 @@
+{% extends "profiles/student_base.html" %}
+{% block title %}Edit your profile · Student profile{% endblock %}
+{% block lede %}Your current answers are filled in. Change what you need and save.{% endblock %}
+{% block content %}
+<form method="post" action="{% url 'student_side:edit' %}" novalidate>
+    {% csrf_token %}
+    {% include "profiles/partials/error_summary.html" %}
+
+    <section class="sp-section" aria-labelledby="s-id">
+        <h2 class="h5 card-title sp-h" id="s-id"><span class="sp-step">1</span>Signed in as</h2>
+        <div class="row">
+            <div class="col-md-6">{% include "profiles/partials/field.html" with field=form.student_id %}</div>
+        </div>
+    </section>
+
+    {% include "profiles/partials/profile_sections.html" with first_step=2 %}
+
+    <button type="submit" class="btn btn-gradient text-white w-100 py-2 fw-bold sp-submit">
+        <i class="bi bi-floppy me-2" aria-hidden="true"></i>Save changes
+    </button>
+</form>
+<p class="text-center mt-3 mb-0">
+    <a class="small text-secondary" href="{% url 'student_side:start' %}">Leave without saving</a>
+</p>
+{% endblock %}

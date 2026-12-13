@@ -301,3 +301,85 @@ body {
 .violation-chip i {
     font-size: 0.75rem;
 }
+
+/* ============================================================
+   Student profile pages (student_side) – .sp-* classes
+   ============================================================ */
+.student-page .sp-container { max-width: 1040px; }
+.sp-lede { max-width: 46ch; }
+.sp-skip { position: absolute; left: 1rem; top: .5rem; z-index: 10; background: var(--accent-start); color: #fff; padding: .4rem .8rem; border-radius: .4rem; }
+.student-page :focus-visible { outline: 3px solid #38bdf8; outline-offset: 2px; }
+
+/* Register / update switch */
+.sp-mode { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .375rem; background: var(--bg-base); border-radius: .75rem; }
+.sp-mode a { display: flex; align-items: center; gap: .75rem; padding: .7rem .9rem; border-radius: .55rem; border: 1px solid transparent; color: var(--text-secondary); text-decoration: none; }
+.sp-mode a i { font-size: 1.35rem; }
+.sp-mode a span { display: flex; flex-direction: column; line-height: 1.25; }
+.sp-mode a small { font-size: .8rem; }
+.sp-mode a:hover { color: var(--text-primary); }
+.sp-mode a[aria-current="page"] { background: var(--bg-surface); border-color: var(--accent-end); color: var(--text-primary); }
+.sp-mode a[aria-current="page"] i { color: var(--accent-end); }
+
+/* Landing choices */
+.sp-choice { height: 100%; display: flex; flex-direction: column; gap: .5rem; padding: 1.25rem; border-radius: .75rem; border: 1px solid #334155; background: var(--bg-base); color: var(--text-primary); text-decoration: none; }
+.sp-choice > i { font-size: 1.75rem; color: var(--accent-end); }
+.sp-choice strong { font-size: 1.1rem; }
+.sp-choice span { color: var(--text-secondary); }
+.sp-choice b { color: var(--text-primary); }
+.sp-choice .sp-choice__cta { margin-top: auto; color: #a5b4fc; font-weight: 600; }
+.sp-choice:hover { border-color: var(--accent-end); color: var(--text-primary); }
+
+/* Sections */
+.sp-section { padding: 1.5rem 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+.sp-section:first-of-type, .sp-errors + .sp-section { border-top: 0; padding-top: 0; }
+.sp-h { display: flex; align-items: center; gap: .6rem; margin-bottom: .4rem; }
+.sp-step { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--gradient); color: #fff; font-size: .85rem; font-weight: 700; flex: none; }
+.sp-narrow { max-width: 460px; margin: 0 auto; }
+.sp-errors { border-left-width: 5px; }
+.sp-errors:focus { outline: none; box-shadow: 0 0 0 .25rem rgba(239, 68, 68, .35); }
+.student-page .form-control.is-invalid, .student-page .form-select.is-invalid { background-color: #1a1220; }
+.student-page .form-control:disabled { opacity: .7; }
+
+/* Availability grid */
+.sp-avail { display: grid; gap: .4rem; }
+.sp-avail__head, .sp-avail__row { display: grid; grid-template-columns: 110px repeat(var(--sp-slots, 4), 1fr); gap: .5rem; align-items: center; }
+.sp-avail__head { color: var(--text-secondary); font-size: .85rem; }
+.sp-avail__slot i { margin-right: .25rem; color: #fbbf24; }
+.sp-avail__slot .sp-localtime { display: block; font-size: .78rem; color: var(--text-muted); }
+.sp-avail__row { border: 0; margin: 0; padding: 0; min-width: 0; }
+.sp-avail__row legend { float: left; width: auto; margin: 0; font-size: 1rem; font-weight: 600; }
+.sp-day-short { display: none; }
+.sp-section--error .sp-avail { outline: 2px solid var(--error); outline-offset: 6px; border-radius: .5rem; }
+.sp-chip { position: relative; display: block; cursor: pointer; margin: 0; }
+.sp-chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.sp-chip__face { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; border-radius: .5rem; border: 1px solid #334155; background: var(--bg-base); color: var(--text-muted); }
+.sp-chip__face i { color: #fbbf24; }
+.sp-chip input:checked + .sp-chip__face { background: rgba(139, 92, 246, .25); border-color: var(--accent-end); color: var(--text-primary); }
+.sp-chip input:checked + .sp-chip__face::after { content: "\2713"; font-weight: 700; color: #ddd6fe; }
+.sp-chip input:focus-visible + .sp-chip__face { outline: 3px solid #38bdf8; outline-offset: 2px; }
+.sp-chip:hover .sp-chip__face { border-color: #64748b; }
+
+/* Tasks */
+.sp-task { display: flex; align-items: center; gap: .75rem; height: 100%; padding: .8rem 1rem; border-radius: .5rem; border: 1px solid #334155; background: var(--bg-base); cursor: pointer; margin: 0; }
+.sp-task:has(input:checked) { border-color: var(--accent-end); background: rgba(139, 92, 246, .15); }
+
+/* Lost credentials + done page */
+.sp-lost { padding: .9rem 1rem; border-radius: .5rem; background: var(--bg-base); border: 1px solid #334155; }
+.sp-lost summary { cursor: pointer; font-weight: 600; }
+.sp-done { text-align: center; padding: 1.5rem .5rem; }
+.sp-done > i { font-size: 3rem; color: var(--success); }
+.sp-done p { color: var(--text-secondary); max-width: 52ch; margin: .5rem auto 1.25rem; }
+.sp-done:focus { outline: none; }
+
+/* Phones */
+@media (max-width: 767.98px) {
+    .sp-mode a { flex-direction: column; text-align: center; gap: .2rem; padding: .6rem .3rem; }
+    .sp-mode a small { display: none; }
+    .sp-avail__head, .sp-avail__row { grid-template-columns: 40px repeat(var(--sp-slots, 4), 1fr); gap: .3rem; }
+    .sp-avail__head .sp-avail__slot { font-size: .68rem; text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
+    .sp-avail__slot i { display: block; margin: 0 auto .15rem; }
+    .sp-avail__slot .sp-localtime { display: none; }
+    .sp-day-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .sp-day-short { display: inline; }
+    .sp-submit { position: sticky; bottom: .75rem; z-index: 5; box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .5); }
+}

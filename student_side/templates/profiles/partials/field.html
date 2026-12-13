@@ -1,0 +1,31 @@
+{% comment %}
+One text / number / select / password field: label, input, error, guidance.
+{{ field }} keeps what the learner typed after an invalid submit; password
+inputs come back empty on purpose (render_value=False in forms.py).
+{% endcomment %}
+{% if field %}
+<div class="mb-3 sp-field">
+    <label class="form-label fw-bold{% if field.errors %} text-danger{% endif %}" for="{{ field.auto_id }}">
+        {{ field.label }}{% if not field.field.required and not field.field.disabled %} <span class="fw-normal text-secondary small">(optional)</span>{% endif %}
+    </label>
+    {% if field.field.widget.input_type == "password" %}
+        <div class="input-group">
+            {{ field }}
+            <button type="button" class="btn btn-outline-secondary sp-reveal" data-reveal="{{ field.auto_id }}"
+                    aria-pressed="false" aria-label="Show password">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+            </button>
+        </div>
+    {% else %}
+        {{ field }}
+    {% endif %}
+    {% if field.errors %}
+        <div class="invalid-feedback d-block" id="{{ field.auto_id }}_error">
+            <i class="bi bi-exclamation-circle-fill me-1" aria-hidden="true"></i>{{ field.errors|join:" " }}
+        </div>
+    {% endif %}
+    {% if field.help_text %}
+        <div class="form-text text-secondary" id="{{ field.auto_id }}_help">{{ field.help_text }}</div>
+    {% endif %}
+</div>
+{% endif %}

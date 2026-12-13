@@ -1,5 +1,7 @@
 from django import forms
-from .models import StudentProfile, Task
+from django.contrib.auth.password_validation import validate_password
+
+from .models import StudentProfile, Task, is_valid_student_id, normalize_student_id
 
 
 # Availability time slots in UTC.
@@ -178,3 +180,204 @@ class StudentProfileForm(forms.ModelForm):
         if age < 0 or age > 99:
             raise forms.ValidationError("Please enter an age between 0 and 99.")
         return age
+
+
+
+# ---------------------------------------------------------------------------
+# Learner pages: register / sign in ("unlock") / edit.
+# Used by student_side/views.py. StudentProfileForm above is left as it is;
+# these forms extend it.
+#
+# Credentials (password, password_confirm) are declared only here, never in
+# Meta.fields, so form.save() cannot put them on StudentProfile. The views
+# store the password through LearnerCredential.set_for().
+# ---------------------------------------------------------------------------
+
+DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+AVAILABILITY_FIELDS = [f"availability_{day}" for day in DAYS]
+DETAIL_FIELDS = [
+    "commitment",
+    "educational_background",
+    "professional_background",
+    "age",
+    "gender",
+    "experience_level",
+    "lead_preference",
+]
+STUDENT_ID_HELP = "Like s-123456: small s, a dash, then 5 or 6 digits."
+
+
+def _split_slots(value):
+    """Turn saved text ("Night 00:00-06:00 (UTC), Evening ...") back into
+    checkbox codes, so the edit page shows the learner's saved ticks.
+    Matches on the first word, the same way the matcher's encoder reads it."""
+    value = value or ""
+    return [code for code, label in TIME_SLOT_CHOICES if label.split()[0] in value]
+
+
+def _student_id_field(help_text=STUDENT_ID_HELP):
+    return forms.CharField(
+        label="Student ID",
+        max_length=200,
+        help_text=help_text,
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "autocomplete": "username",
+            "autocapitalize": "none",
+            "spellcheck": "false",
+            "placeholder": "s-123456",
+        }),
+        error_messages={"required": "Enter your student ID."},
+    )
+
+
+def _password_field(label, autocomplete, help_text=""):
+    return forms.CharField(
+        label=label,
+        strip=False,
+        help_text=help_text,
+        # render_value=False: after an invalid submit the box comes back empty,
+        # so a password is never written into the page.
+        widget=forms.PasswordInput(
+            attrs={"class": "form-control", "autocomplete": autocomplete},
+            render_value=False,
+        ),
+        error_messages={"required": "Please fill this in."},
+    )
+
+
+class AccessibleFormMixin:
+    """Makes errors visible to everyone (Bootstrap is-invalid + ARIA) and gives
+    the templates a few helpers to lay out field groups and the error summary."""
+
+    CHOICE_WIDGETS = (forms.CheckboxSelectMultiple, forms.RadioSelect, forms.CheckboxInput)
+    CREDENTIAL_FIELDS = []
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, field in self.fields.items():
+            widget = field.widget
+            if isinstance(widget, forms.Select) and not isinstance(widget, forms.SelectMultiple):
+                # form-select draws the dropdown arrow, so it reads as a menu.
+                widget.attrs["class"] = "form-select"
+            if field.help_text and not isinstance(widget, self.CHOICE_WIDGETS):
+                widget.attrs["aria-describedby"] = f"{self[name].auto_id}_help"
+
+    def full_clean(self):
+        super().full_clean()
+        for name in self.errors:
+            if name not in self.fields:
+                continue
+            field = self.fields[name]
+            if isinstance(field.widget, self.CHOICE_WIDGETS):
+                continue
+            bound_id = self[name].auto_id
+            describedby = [f"{bound_id}_error"] + ([f"{bound_id}_help"] if field.help_text else [])
+            field.widget.attrs["aria-invalid"] = "true"
+            field.widget.attrs["aria-describedby"] = " ".join(describedby)
+            css = field.widget.attrs.get("class", "")
+            if "is-invalid" not in css:
+                field.widget.attrs["class"] = f"{css} is-invalid".strip()
+
+    # --- helpers used by the templates ----------------------------------
+    def _group(self, names):
+        return [self[n] for n in names if n in self.fields]
+
+    def availability_fields(self):
+        return self._group(AVAILABILITY_FIELDS)
+
+    def detail_fields(self):
+        return self._group(DETAIL_FIELDS)
+
+    def credential_fields(self):
+        return self._group(self.CREDENTIAL_FIELDS)
+
+    def error_summary(self):
+        """[(anchor, text), ...] for the error box at the top of the page."""
+        items = [("", msg) for msg in self.non_field_errors()]
+        for name, errors in self.errors.items():
+            if name not in self.fields:
+                continue
+            bf = self[name]
+            is_group = isinstance(bf.field.widget, self.CHOICE_WIDGETS)
+            anchor = f"{bf.auto_id}_group" if is_group else bf.auto_id
+            items.extend((anchor, f"{bf.label}: {msg}") for msg in errors)
+        return items
+
+
+class _LearnerProfileForm(AccessibleFormMixin, StudentProfileForm):
+    """StudentProfileForm plus learner guidance. Same fields, same rules."""
+
+    student_id = _student_id_field()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Same 0-99 rule as StudentProfileForm, but one clear message for every case.
+        age_message = "Please enter an age between 0 and 99."
+        self.fields["age"].error_messages.update(
+            {"invalid": "Enter a whole number.", "min_value": age_message, "max_value": age_message}
+        )
+        self.fields["age"].help_text = "Optional. Only used to balance teams."
+        self.fields["age"].widget.attrs["aria-describedby"] = f"{self['age'].auto_id}_help"
+
+
+class RegisterForm(_LearnerProfileForm):
+    """Create a profile: student ID + new password + all profile answers."""
+
+    CREDENTIAL_FIELDS = ["password", "password_confirm"]
+
+    password = _password_field(
+        "Choose a password", "new-password",
+        "At least 8 characters, not only numbers. You\u2019ll need it with your "
+        "student ID to update your profile later.",
+    )
+    password_confirm = _password_field("Repeat password", "new-password")
+
+    field_order = ["student_id", "password", "password_confirm"]
+
+    def clean_password(self):
+        password = self.cleaned_data.get("password")
+        if password:
+            validate_password(password)  # uses AUTH_PASSWORD_VALIDATORS in settings
+        return password
+
+    def clean(self):
+        cleaned = super().clean()
+        password, repeat = cleaned.get("password"), cleaned.get("password_confirm")
+        if password and repeat and password != repeat:
+            self.add_error("password_confirm", "The two passwords don\u2019t match.")
+        return cleaned
+
+
+class UnlockForm(AccessibleFormMixin, forms.Form):
+    """Step 1 of updating. The view checks the password with
+    LearnerCredential.check_login() and adds the "don't match" error."""
+
+    CREDENTIAL_FIELDS = ["password"]
+
+    student_id = _student_id_field()
+    password = _password_field(
+        "Password", "current-password",
+        "The password you chose when you created your profile.",
+    )
+
+    def clean_student_id(self):
+        student_id = normalize_student_id(self.cleaned_data.get("student_id"))
+        if not is_valid_student_id(student_id):
+            raise forms.ValidationError(
+                "Enter your student ID like s-123456 (small s, dash, 5 or 6 digits)."
+            )
+        return student_id
+
+
+class UpdateForm(_LearnerProfileForm):
+    """Step 2 of updating: the saved profile, pre-filled. The student ID is
+    shown but locked, so it can't be changed by editing the request."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["student_id"].disabled = True
+        self.fields["student_id"].help_text = "Your student ID can\u2019t be changed."
+        if self.instance and self.instance.pk:
+            for name in AVAILABILITY_FIELDS:
+                self.initial[name] = _split_slots(getattr(self.instance, name, ""))

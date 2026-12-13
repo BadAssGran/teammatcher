@@ -1,0 +1,26 @@
+{% extends "profiles/student_base.html" %}
+{% block title %}Create your profile · Student profile{% endblock %}
+{% block content %}
+<form method="post" action="{% url 'student_side:register' %}" novalidate>
+    {% csrf_token %}
+    {% include "profiles/partials/error_summary.html" %}
+
+    <section class="sp-section" aria-labelledby="s-account">
+        <h2 class="h5 card-title sp-h" id="s-account"><span class="sp-step">1</span>Your sign-in details</h2>
+        <p class="text-secondary small mb-3">You’ll use these to update your profile later. The password is stored encrypted and is not part of your profile.</p>
+        <div class="row">
+            <div class="col-12 col-md-6">{% include "profiles/partials/field.html" with field=form.student_id %}</div>
+            <div class="w-100"></div>
+            <div class="col-md-6">{% include "profiles/partials/field.html" with field=form.password %}</div>
+            <div class="col-md-6">{% include "profiles/partials/field.html" with field=form.password_confirm %}</div>
+        </div>
+    </section>
+
+    {% include "profiles/partials/profile_sections.html" with first_step=2 %}
+
+    <button type="submit" class="btn btn-gradient text-white w-100 py-2 fw-bold sp-submit">
+        <i class="bi bi-check2-circle me-2" aria-hidden="true"></i>Create profile
+    </button>
+</form>
+{% include "profiles/partials/lost_credentials.html" %}
+{% endblock %}

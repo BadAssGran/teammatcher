@@ -1,0 +1,19 @@
+{% extends "profiles/student_base.html" %}
+{% block title %}Update your profile · Student profile{% endblock %}
+{% block lede %}Sign in to see and change the profile you already submitted.{% endblock %}
+{% block content %}
+<form method="post" action="{% url 'student_side:unlock' %}" novalidate class="sp-narrow">
+    {% csrf_token %}
+    {% include "profiles/partials/error_summary.html" %}
+    <h2 class="h5 card-title mb-3">Sign in to your profile</h2>
+    {% include "profiles/partials/field.html" with field=form.student_id %}
+    {% include "profiles/partials/field.html" with field=form.password %}
+    <button type="submit" class="btn btn-gradient text-white w-100 py-2 fw-bold mt-2">
+        <i class="bi bi-unlock me-2" aria-hidden="true"></i>Continue to my profile
+    </button>
+    <p class="text-secondary small text-center mt-3 mb-0">
+        No profile yet? <a href="{% url 'student_side:register' %}">Create one</a>.
+    </p>
+</form>
+{% include "profiles/partials/lost_credentials.html" %}
+{% endblock %}

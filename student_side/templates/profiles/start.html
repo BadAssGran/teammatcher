@@ -1,0 +1,23 @@
+{% extends "profiles/student_base.html" %}
+{% block content %}
+<h2 class="h5 card-title mb-3">What would you like to do?</h2>
+<div class="row g-3">
+    <div class="col-md-6">
+        <a class="sp-choice" href="{% url 'student_side:register' %}">
+            <i class="bi bi-person-plus" aria-hidden="true"></i>
+            <strong>Create my profile</strong>
+            <span>First time here. You’ll need your <b>student ID</b> (like s-123456) and you’ll <b>choose a password</b>.</span>
+            <span class="sp-choice__cta">Start <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+        </a>
+    </div>
+    <div class="col-md-6">
+        <a class="sp-choice" href="{% url 'student_side:unlock' %}">
+            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+            <strong>Update my profile</strong>
+            <span>Already registered. You’ll need your <b>student ID</b> and the <b>password</b> you chose.</span>
+            <span class="sp-choice__cta">Sign in <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+        </a>
+    </div>
+</div>
+{% include "profiles/partials/lost_credentials.html" %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% comment %}
+Lists every problem at the top of the form. Focus moves here on load
+(student_profile.js) and each link jumps to and focuses its field.
+{% endcomment %}
+{% if form.errors %}
+{% with items=form.error_summary %}
+<div class="alert alert-danger sp-errors" role="alert" tabindex="-1" data-autofocus aria-labelledby="sp-errors-title">
+    <h2 class="h6 fw-bold mb-2" id="sp-errors-title">
+        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>Please fix {{ items|length }} thing{{ items|length|pluralize }} before continuing
+    </h2>
+    <ul class="mb-0 ps-3">
+        {% for anchor, text in items %}
+            <li>{% if anchor %}<a class="alert-link fw-normal" href="#{{ anchor }}">{{ text }}</a>{% else %}{{ text }}{% endif %}</li>
+        {% endfor %}
+    </ul>
+    {% if form.credential_fields %}
+        <p class="small mb-0 mt-2 opacity-75">
+            <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>For your security, password fields were cleared. Everything else you entered is still there.
+        </p>
+    {% endif %}
+</div>
+{% endwith %}
+{% endif %}

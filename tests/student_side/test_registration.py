@@ -56,14 +56,18 @@ class RegistrationTests(TestCase):
         self.assertRejected(response, "email")
         self.assertNothingCreated()
 
-    # NEW from Sonia: an e-mail starting with your own ID is accepted, whatever the domain after the @
-    def test_matching_email_prefix_with_any_valid_domain_is_accepted(self):
-        for number, domain in enumerate([EMAIL_DOMAIN, "example.com", "mail.uni-example.org"]):
+    # NEW from Sonia: an e-mail starting with your own ID is accepted only with the university domain; any other domain is refused
+    def test_matching_email_prefix_needs_the_university_domain(self):
+        response = self.register(email=f"{STUDENT_ID}@{EMAIL_DOMAIN}")
+        self.assertRedirects(response, url("done"))
+        self.assertTrue(StudentProfile.objects.filter(student_id=STUDENT_ID).exists())
+
+        for number, domain in enumerate(["example.com", "mail.uni-example.org", "gmail.com"]):
             student_id = f"s-10000{number}"
             with self.subTest(domain=domain):
                 response = self.register(student_id=student_id, email=f"{student_id}@{domain}")
-                self.assertRedirects(response, url("done"))
-                self.assertTrue(StudentProfile.objects.filter(student_id=student_id).exists())
+                self.assertRejected(response, "email")
+                self.assertFalse(StudentProfile.objects.filter(student_id=student_id).exists())
 
     # NEW from Sonia: an empty, broken or missing e-mail is refused and nothing is saved
     def test_missing_or_malformed_email_is_rejected(self):

@@ -58,11 +58,11 @@ class LearnerPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "profiles/edit.html")
 
-    # NEW from Sonia: the sign-up page shows Student ID, University e-mail address, Create password and Confirm password
+    # NEW from Sonia: the sign-up page shows Student ID, University e-mail address, Choose a password and Repeat password
     def test_registration_shows_the_four_sign_in_fields(self):
         response = self.client.get(url("register"))
 
-        for label in ["Student ID", "University e-mail address", "Create password", "Confirm password"]:
+        for label in ["Student ID", "University e-mail address", "Choose a password", "Repeat password"]:
             with self.subTest(label):
                 self.assertContains(response, label)
         for name in ["student_id", "email", "password", "password_confirm"]:
